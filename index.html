@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Lucknow Map in 3D: ride, walk and fly</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lucknow Map">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#cbbfa4">
+<link rel="icon" href="./assets/p-icon-DS9je0gw.png">
+<link rel="apple-touch-icon" href="./assets/p-icon-DS9je0gw.png">
+<meta name="description" content="Ride a cycle, walk or fly a drone through a 3D map of south Lucknow, in your browser.">
+  <script type="module" crossorigin src="./assets/p-index-CaHjU5yG.js"></script>
+  <link rel="modulepreload" crossorigin href="./assets/p-modulepreload-polyfill-B5Qt9EMX.js">
+  <link rel="stylesheet" crossorigin href="./assets/p-index-Bo0_t8vi.css">
+</head>
+<body>
+<canvas id="view" tabindex="0"></canvas>
+
+<div id="hud" hidden>
+  <div class="top-left">
+    <div class="road" id="road">Shaheed Path</div>
+    <div class="speed"><b id="speed">0</b><span>km/h · <i id="mode">Cycling</i></span></div>
+  </div>
+  <div class="album" id="album"></div>
+  <canvas id="map" width="220" height="220"></canvas><button id="tomap" type="button">Map</button>
+  <div class="skybox"><div class="tod" id="tod"></div><div class="wx" id="skydate2"></div><div class="wx" id="wx"></div><div class="wx" id="skycity"></div><button id="skyplay" type="button">Play sunlight</button><button id="skynow" type="button" hidden>Back to now</button><button id="skybtn" type="button" disabled><kbd>O</kbd> Time &amp; weather</button></div>
+  <div class="guide">
+    <div class="where">
+      <input id="where" type="search" placeholder="Where to? Name or coordinates" autocomplete="off" spellcheck="false" role="combobox" aria-label="Where to?" aria-controls="wherelist" aria-expanded="false" aria-autocomplete="list"><kbd>/</kbd>
+      <div class="suggest" id="wherelist" role="listbox" aria-label="Places"></div>
+    </div>
+    <div class="nav" id="nav"><b id="navarrow"></b><div><strong id="navstep"></strong><span id="navrest"></span></div></div>
+    <div class="cue" id="cue"><svg id="cuearrow" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 5 56 33H42V58H22V33H8Z"/></svg><span id="cuetext"></span></div>
+  </div>
+  <section class="dir" id="dir" aria-label="Directions">
+    <button class="dir-head" id="dirfold" type="button" aria-expanded="true"><strong id="dirname"></strong><span id="dirsum"><b id="dirleft"></b><span id="dirtotal"></span><span id="dirmode"></span></span></button><button id="dirstop" type="button">End</button>
+    <ol id="dirsteps"></ol>
+    <div class="dir-foot"><button id="dirauto" type="button" class="primary">Ride it for me</button><button id="dirend" type="button">End</button></div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="replay" id="replay" hidden>
+    <div class="replay-head"><strong id="ridename"></strong><span id="rideinfo"></span></div>
+    <div class="replay-row">
+      <button id="rideplay" type="button">Pause</button>
+      <input id="ridepos" type="range" min="0" max="1000" value="0" aria-label="Position in the ride">
+      <span id="rideclock"></span>
+      <select id="riderate" aria-label="Replay speed"><option value="1">1× real speed</option><option value="4">4×</option><option value="16">16×</option><option value="60">60×</option></select>
+      <button id="rideexit" type="button">Close</button>
+    </div>
+  </div>
+  <input id="ridefile" type="file" accept=".gpx,.tcx,application/gpx+xml" hidden>
+  <div class="keys">
+    <div class="keys-along"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> look around <kbd>C</kbd> from the seat, from behind <kbd>E</kbd> get down <kbd>M</kbd> map</div>
+    <div class="keys-ride">
+      <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move
+      <kbd>E</kbd> get in, out
+      <button id="drivebtn" type="button"><kbd>B</kbd> vehicles</button>
+      <button id="placesbtn" type="button"><kbd>I</kbd> places, things to do</button>
+      <kbd>M</kbd> map
+      <span class="rest">
+        <kbd>/</kbd> where to?
+        <kbd>Shift</kbd> faster
+        <kbd>V</kbd> walk / cycle
+        <kbd>F</kbd> ride it for me
+        <kbd>C</kbd> view
+        <kbd>T</kbd> time of day
+        <kbd>G</kbd> satellite
+        <kbd>L</kbd> load Strava ride
+        <kbd>Space</kbd> bell
+        <kbd>R</kbd> back to road
+        <button id="dronebtn" type="button" aria-pressed="false"><kbd>X</kbd> fly drone</button>
+        <button id="gliderbtn" type="button"><kbd>Y</kbd> glider</button>
+        <button id="jumpbtn" type="button"><kbd>P</kbd> parachute</button>
+      </span>
+    </div>
+    <div class="keys-drive">
+      <kbd>W</kbd> go
+      <kbd>S</kbd> brake, back
+      <kbd>A</kbd><kbd>D</kbd> steer
+      <kbd>E</kbd> get out
+      <span class="rest">
+        <kbd>Space</kbd> handbrake
+        <kbd>Q</kbd> horn
+        <kbd>C</kbd> change view
+        <kbd>/</kbd> where to?
+        <kbd>F</kbd> drive it for me
+        <kbd>J</kbd> passenger, for a fare
+        <kbd>M</kbd> map
+        <kbd>T</kbd> time of day
+        <kbd>R</kbd> back to road
+        <button id="drivebtn2" type="button"><kbd>B</kbd> vehicles</button>
+      </span>
+    </div>
+    <div class="keys-in">
+      <kbd>W</kbd><kbd>S</kbd> walk
+      <kbd>A</kbd><kbd>D</kbd> turn
+      <kbd>E</kbd> doors, lift, way out
+      <span class="key-mall"><kbd>E</kbd> or click takes a thing <kbd>B</kbd> bag <kbd>Q</kbd> talk to people</span>
+      <span class="key-house"><kbd>P</kbd> plan <kbd>U</kbd> sunlight <kbd>J</kbd> card</span>
+      
+      <span class="rest">
+        <kbd>Shift</kbd> faster
+        drag to look
+        
+        
+        <kbd>T</kbd> time of day
+        
+        <kbd>H</kbd> hide all this
+        
+      </span>
+    </div>
+    <div class="keys-glide">
+      <kbd>A</kbd><kbd>D</kbd> bank and turn
+      <kbd>W</kbd> nose down
+      <kbd>S</kbd> slower
+      <span class="key-motor"><kbd>Space</kbd> motor, up <button id="autobtn2" type="button"><kbd>F</kbd> auto fly</button></span>
+      <button id="landbtn2" type="button"><kbd>X</kbd> land</button>
+      <span class="rest">
+        <kbd>C</kbd> down faster
+        drag to look
+        <kbd>V</kbd> view
+        <kbd>/</kbd> where to?
+        <kbd>T</kbd> time of day
+        <kbd>M</kbd> map
+        <span class="key-motor"><kbd>P</kbd> jump out <button id="fastbtn" type="button"><kbd>B</kbd> fast mode</button></span>
+      </span>
+    </div>
+    <div class="keys-fly">
+      <kbd>W</kbd><kbd>S</kbd> forward / back
+      <kbd>A</kbd><kbd>D</kbd> turn
+      <kbd>Space</kbd> up
+      <kbd>C</kbd> down
+      <button id="autobtn" type="button"><kbd>F</kbd> auto fly</button>
+      <button id="landbtn" type="button" aria-pressed="true"><kbd>X</kbd> land</button>
+      <span class="rest">
+        <kbd>/</kbd> where to?
+        <kbd>Shift</kbd> faster
+        <button id="fastbtn2" type="button"><kbd>B</kbd> fast mode</button>
+        <kbd>Y</kbd> glider
+        <kbd>P</kbd> parachute
+        drag to look
+        <kbd>V</kbd> view
+        <kbd>T</kbd> time of day
+        <kbd>M</kbd> map
+      </span>
+    </div>
+    <button id="soundbtn" type="button"></button>
+    <button id="menubtn" type="button"><kbd>K</kbd> Menu</button>
+  </div>
+</div>
+
+<div id="mapview" data-mode="home" hidden>
+  <canvas id="bigmap"></canvas>
+  <div class="m-panel">
+    <div class="map-top" id="maptop">
+      <input id="search" type="search" placeholder="Search Lucknow" autocomplete="off" spellcheck="false" enterkeyhint="search" role="combobox" aria-label="Search a place, road or coordinates" aria-controls="results" aria-expanded="false" aria-autocomplete="list">
+      <div class="suggest" id="results" role="listbox" aria-label="Places"></div>
+    </div>
+    <div class="m-way" id="mapway" hidden></div>
+    <section class="m-sheet" id="card" aria-label="Place" hidden></section>
+  </div>
+  <i class="m-line" id="mapline"></i>
+  <p class="map-credit"><span class="on-sat">Imagery © Esri, Maxar, Earthstar Geographics · </span>Map data © OpenStreetMap contributors</p>
+</div>
+
+<main id="intro" class="off">
+  <div class="card">
+    <button id="introclose" type="button" aria-label="Close">Close</button>
+    <p class="kicker">Lucknow · 26.79° N, 81.00° E</p>
+    <h1>Lucknow Map in 3D</h1>
+    <p class="lede">Turn off Shaheed Path and cycle through south Lucknow: 28,000 real building outlines, every mapped road and park, Lulu Mall, Medanta, Ekana and the golf course.</p>
+    <p class="status" id="status" role="status">Laying the roads…</p>
+    <div class="bar"><i id="bar"></i></div>
+    <div class="storybox" id="storybox" hidden>
+      <p><b>Lucknow Nights</b> A story: arrive at Charbagh with 500 rupees, take jobs, race, and keep away from the police.</p>
+      <div class="starts-row"><button id="story" type="button" disabled>Start the story</button><button id="storynew" type="button" class="ghost" hidden>New story</button></div>
+    </div>
+    <p class="starts-label" id="lookaround">Or just look around</p>
+    <div class="where intro-where">
+      <input id="introwhere" type="search" placeholder="Where to? Name or coordinates" autocomplete="off" spellcheck="false" disabled role="combobox" aria-label="Where do you want to go?" aria-controls="introlist" aria-expanded="false" aria-autocomplete="list">
+      <div class="suggest" id="introlist" role="listbox" aria-label="Places"></div>
+    </div>
+    <div class="starts-row">
+      <button id="go" type="button" disabled>Start on Shaheed Path</button>
+      <button id="goon" type="button" class="ghost" hidden disabled>Continue where you were</button>
+      <button id="choose" type="button" class="ghost" disabled>Choose on the map</button>
+      <button id="padbtn" type="button" class="ghost" hidden>Use your phone as controller</button>
+    </div>
+    <details class="fold" id="morestarts">
+      <summary>More ways to start</summary>
+      <div class="starts-row"><button id="invitestart" type="button" class="ghost" hidden>Invite a friend</button><button id="forget" type="button" class="ghost" hidden>Forget where I was</button></div>
+      <p class="starts-label">At a known place</p>
+      <div class="starts" id="starts"></div>
+      <p class="starts-label">With a vehicle, or at another hour</p>
+      <div class="starts-row">
+        <button id="vehicles" type="button" class="ghost" disabled>Drive: auto, e-rickshaw, car&hellip;</button>
+        <button id="skystart" type="button" class="ghost" disabled>Time &amp; weather (O)</button>
+      </div>
+      <form id="indoorstart" hidden></form>
+    </details>
+    <details class="fold">
+      <summary>Map data © OpenStreetMap contributors, and more</summary>
+    <p class="fine">Best on a laptop with a keyboard. Map data © OpenStreetMap contributors (ODbL). Building outlines: Overture Maps Foundation (Google Open Buildings, Microsoft, OpenStreetMap). Building heights: Open Buildings 2.5D Temporal Dataset, Google Research (CC BY 4.0), measured for about three in four buildings; the rest, every facade and the golf course outline are estimates. Satellite imagery © Esri, Maxar, Earthstar Geographics. Drawn with three.js. Not affiliated with the township, its developer or any business shown. We count in total, per day, how often things here are used (visits, vehicles, invites, errors) and from which country and kind of device: no cookies, nothing that tells one person from another, and nothing at all if your browser asks not to be tracked.</p>
+    </details>
+  </div>
+</main>
+
+<script>
+// Right after an update a file can be missing for a moment, or the page is older than the files: it begins anew by itself, three times at most (after 1.5, 5 and 15 s), and never once the city is there
+(function () {
+  var K = 'sgc-again', on = false;
+  window.__again = function () { // false: tried often enough, or the city is already in use
+    if (on) return true; if (window.__game) return false;
+    var a; try { a = JSON.parse(sessionStorage.getItem(K)) || {}; if (Date.now() - a.t > 3e5 || !a.t) a = { n: 0 }; if (a.n > 2) return false; sessionStorage.setItem(K, JSON.stringify({ n: a.n + 1, t: Date.now() })); } catch (e) { return false; /* private window: it could go round for ever */ }
+    on = true; var s = document.getElementById('status'), t = 'A part is missing, trying again\u2026'; if (s) s.textContent = t;
+    setTimeout(function () { location.reload(); }, [1500, 5000, 15000][a.n]); return true;
+  };
+  window.addEventListener('error', function (e) { var t = e.target; if (t && /^(SCRIPT|LINK)$/.test(t.tagName) && /\/assets\/p-/.test(t.src || t.href)) window.__again(); }, true);
+})();
+</script>
+<script>
+// Before the game, in words that old browsers of televisions know too: can this one draw the city? Small things that a browser of 2021 lacks are added.
+(function () {
+  function no(t) { window.__cannot = true; document.getElementById('status').textContent = t; document.getElementById('intro').className = ''; }
+  var set = /Tizen|Web0S|webOS|SMART-TV|SmartTV|Android TV|BRAVIA|AFT|HbbTV/i.test(navigator.userAgent) ? 'television' : 'browser', other = ' Open this page on a computer, or in the browser of a newer stick or box at the television.';
+  function at(n) { n = Math.trunc(n) || 0; return this[n < 0 ? this.length + n : n]; }
+  [Array, String, Float32Array, Uint8Array, Uint16Array, Uint32Array, Int16Array, Int32Array, Float64Array].forEach(function (C) { if (!C.prototype.at) Object.defineProperty(C.prototype, 'at', { value: at, writable: true, configurable: true }); });
+  if (!Object.hasOwn) Object.hasOwn = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+  if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) { r = +r || 0; this.moveTo(x + r, y); this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r); this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath(); };
+  if (window.AbortSignal && !AbortSignal.timeout) AbortSignal.timeout = function (ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; };
+  try { new Function('a', 'return a?.b ?? 1')(); } catch (e) { no('This ' + set + ' is too old to draw the city.' + other); return; }
+  var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { /* no */ }
+  if (!gl) { no('This ' + set + ' cannot draw the city: it has no WebGL 2.' + other); return; }
+  var lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+})();
+</script>
+</body>
+</html>
